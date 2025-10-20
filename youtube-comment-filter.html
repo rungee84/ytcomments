@@ -1,0 +1,1760 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>YouTube Comment Time Filter</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+        
+        .container {
+            width: 100%;
+            min-height: 100vh;
+            background: white;
+            box-shadow: none;
+            overflow: hidden;
+            display: flex;
+            flex-direction: column;
+        }
+        
+        header {
+            background: #1a1a1a;
+            color: white;
+            padding: 30px;
+            text-align: center;
+        }
+        
+        header h1 {
+            font-size: 28px;
+            margin-bottom: 10px;
+        }
+        
+        header p {
+            opacity: 0.8;
+            font-size: 14px;
+        }
+        
+        .content {
+            padding: 30px;
+        }
+        
+        .section {
+            margin-bottom: 30px;
+            padding: 20px;
+            background: #f8f9fa;
+            border-radius: 8px;
+            border-left: 4px solid #667eea;
+        }
+        
+        .section h2 {
+            font-size: 20px;
+            margin-bottom: 15px;
+            color: #1a1a1a;
+        }
+        
+        .setup-steps {
+            background: #fff3cd;
+            border-left-color: #ffc107;
+        }
+        
+        .setup-steps ol {
+            margin-left: 20px;
+            line-height: 1.8;
+        }
+        
+        .setup-steps li {
+            margin-bottom: 10px;
+        }
+        
+        .setup-steps code {
+            background: rgba(0,0,0,0.1);
+            padding: 2px 6px;
+            border-radius: 3px;
+            font-size: 13px;
+        }
+        
+        .setup-steps a {
+            color: #667eea;
+            font-weight: 600;
+        }
+        
+        .input-group {
+            margin-bottom: 20px;
+        }
+        
+        .input-group label {
+            display: block;
+            font-weight: 600;
+            margin-bottom: 8px;
+            color: #333;
+        }
+        
+        .input-group input, .input-group select {
+            width: 100%;
+            padding: 12px;
+            border: 2px solid #e0e0e0;
+            border-radius: 6px;
+            font-size: 14px;
+            transition: border-color 0.3s;
+        }
+        
+        .input-group input:focus, .input-group select:focus {
+            outline: none;
+            border-color: #667eea;
+        }
+        
+        .input-row {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 15px;
+        }
+        
+        .btn {
+            background: #667eea;
+            color: white;
+            border: none;
+            padding: 12px 30px;
+            border-radius: 6px;
+            font-size: 16px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: background 0.3s;
+        }
+        
+        .btn:hover {
+            background: #5568d3;
+        }
+        
+        .btn:disabled {
+            background: #ccc;
+            cursor: not-allowed;
+        }
+        
+        .btn-secondary {
+            background: #6c757d;
+            margin-left: 10px;
+        }
+        
+        .btn-secondary:hover {
+            background: #5a6268;
+        }
+        
+        .status {
+            padding: 15px;
+            border-radius: 6px;
+            margin-top: 20px;
+            font-weight: 500;
+        }
+        
+        .status.info {
+            background: #d1ecf1;
+            color: #0c5460;
+            border: 1px solid #bee5eb;
+        }
+        
+        .status.success {
+            background: #d4edda;
+            color: #155724;
+            border: 1px solid #c3e6cb;
+        }
+        
+        .status.error {
+            background: #f8d7da;
+            color: #721c24;
+            border: 1px solid #f5c6cb;
+        }
+        
+        .comment {
+            background: white;
+            border: 1px solid #e0e0e0;
+            border-radius: 8px;
+            padding: 15px;
+            margin-bottom: 15px;
+        }
+        
+        .comment.read {
+            opacity: 0.5;
+            border-left: 4px solid #28a745;
+        }
+        
+        .comment-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: start;
+            margin-bottom: 10px;
+        }
+        
+        .comment-author {
+            font-weight: 600;
+            color: #667eea;
+        }
+        
+        .comment-date {
+            font-size: 12px;
+            color: #666;
+        }
+        
+        .comment-text {
+            line-height: 1.6;
+            color: #333;
+            margin-bottom: 10px;
+        }
+        
+        .comment-actions {
+            display: flex;
+            gap: 10px;
+        }
+        
+        .comment-actions button {
+            font-size: 12px;
+            padding: 6px 12px;
+        }
+        
+        #comments-container {
+            max-height: 600px;
+            overflow-y: auto;
+        }
+        
+        .stats {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 15px;
+            margin-bottom: 20px;
+        }
+        
+        .stat-box {
+            background: white;
+            padding: 15px;
+            border-radius: 8px;
+            text-align: center;
+            border: 2px solid #e0e0e0;
+        }
+        
+        .stat-number {
+            font-size: 32px;
+            font-weight: 700;
+            color: #667eea;
+        }
+        
+        .stat-label {
+            font-size: 12px;
+            color: #666;
+            text-transform: uppercase;
+            margin-top: 5px;
+        }
+        
+        .hidden {
+            display: none;
+        }
+        
+        .loading {
+            text-align: center;
+            padding: 40px;
+        }
+        
+        .spinner {
+            border: 4px solid #f3f3f3;
+            border-top: 4px solid #667eea;
+            border-radius: 50%;
+            width: 40px;
+            height: 40px;
+            animation: spin 1s linear infinite;
+            margin: 0 auto;
+        }
+        
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+        
+        .help-text {
+            font-size: 13px;
+            color: #666;
+            margin-top: 5px;
+        }
+
+        .video-list-container {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+            gap: 20px;
+        }
+
+        .video-card {
+            background: white;
+            border: 2px solid #e0e0e0;
+            border-radius: 8px;
+            overflow: hidden;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+
+        .video-card:hover {
+            border-color: #667eea;
+            box-shadow: 0 4px 12px rgba(102, 126, 234, 0.2);
+            transform: translateY(-2px);
+        }
+
+        .video-thumbnail {
+            width: 100%;
+            height: 160px;
+            background: #000;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .video-thumbnail img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+        }
+
+        .video-thumbnail-placeholder {
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 48px;
+        }
+
+        .video-info {
+            padding: 15px;
+        }
+
+        .video-title {
+            font-weight: 600;
+            font-size: 14px;
+            color: #1a1a1a;
+            margin-bottom: 10px;
+            line-height: 1.4;
+            display: -webkit-box;
+            -webkit-line-clamp: 2;
+            -webkit-box-orient: vertical;
+            line-clamp: 2;
+            overflow: hidden;
+        }
+
+        .video-stats {
+            display: flex;
+            gap: 15px;
+            font-size: 12px;
+            color: #666;
+            border-top: 1px solid #f0f0f0;
+            padding-top: 10px;
+            margin-top: 10px;
+        }
+
+        .video-stat-item {
+            flex: 1;
+            text-align: center;
+        }
+
+        .video-stat-number {
+            font-weight: 700;
+            color: #667eea;
+            display: block;
+            font-size: 16px;
+        }
+
+        .video-stat-label {
+            font-size: 11px;
+            text-transform: uppercase;
+            color: #999;
+        }
+
+        .video-card.unread-indicator {
+            border-left: 4px solid #ff6b6b;
+        }
+
+        .comment.has-question {
+            border-left-color: #ffc107;
+            background: #fffbf0;
+        }
+
+        .comment-replies {
+            margin-top: 15px;
+            border-top: 1px solid #e0e0e0;
+            padding-top: 15px;
+        }
+
+        .reply-toggle-btn {
+            background: transparent;
+            border: none;
+            color: #667eea;
+            cursor: pointer;
+            font-size: 13px;
+            font-weight: 600;
+            padding: 5px 0;
+            margin-top: 10px;
+            display: flex;
+            align-items: center;
+            gap: 5px;
+            transition: color 0.2s;
+        }
+
+        .reply-toggle-btn:hover {
+            color: #764ba2;
+        }
+
+        .reply-toggle-arrow {
+            display: inline-block;
+            transition: transform 0.2s;
+        }
+
+        .reply-toggle-arrow.collapsed {
+            transform: rotate(-90deg);
+        }
+
+        .replies-container {
+            margin-top: 15px;
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+            max-height: 1000px;
+            overflow: hidden;
+            transition: max-height 0.3s ease, opacity 0.3s ease;
+            opacity: 1;
+        }
+
+        .replies-container.collapsed {
+            max-height: 0;
+            opacity: 0;
+        }
+
+        .reply {
+            background: #f8f9fa;
+            border-left: 3px solid #667eea;
+            padding: 12px 15px;
+            border-radius: 4px;
+            margin-left: 10px;
+        }
+
+        .reply.read {
+            opacity: 0.5;
+            border-left-color: #28a745;
+        }
+
+        .reply.has-question {
+            background: #fffbf0;
+            border-left-color: #ffc107;
+        }
+
+        .reply-author {
+            font-weight: 600;
+            color: #667eea;
+            font-size: 13px;
+        }
+
+        .reply-date {
+            font-size: 11px;
+            color: #999;
+            margin-top: 3px;
+        }
+
+        .reply-text {
+            margin-top: 8px;
+            font-size: 13px;
+            line-height: 1.5;
+            color: #333;
+        }
+
+        .reply-actions {
+            margin-top: 8px;
+            display: flex;
+            gap: 5px;
+        }
+
+        .reply-actions button {
+            font-size: 11px;
+            padding: 4px 8px;
+            border-radius: 4px;
+        }
+
+        .question-indicator {
+            display: inline-block;
+            background: #ffc107;
+            color: #000;
+            font-weight: 700;
+            padding: 2px 8px;
+            border-radius: 12px;
+            font-size: 11px;
+            margin-left: 10px;
+            vertical-align: middle;
+        }
+
+        /* Screen Management */
+        .screen {
+            display: block;
+        }
+
+        .screen.hidden {
+            display: none;
+        }
+
+        .setup-section {
+            max-width: 600px;
+            margin: 0 auto;
+        }
+
+        .setup-card {
+            background: #fff3cd;
+            border-left: 4px solid #ffc107;
+            padding: 20px;
+            border-radius: 8px;
+            margin-bottom: 30px;
+        }
+
+        .setup-card h3 {
+            margin-top: 0;
+            color: #1a1a1a;
+        }
+
+        .setup-list {
+            margin-left: 20px;
+            line-height: 1.8;
+        }
+
+        .setup-list li {
+            margin-bottom: 10px;
+        }
+
+        .setup-list code {
+            background: rgba(0,0,0,0.1);
+            padding: 2px 6px;
+            border-radius: 3px;
+            font-size: 13px;
+        }
+
+        .setup-list a {
+            color: #667eea;
+            font-weight: 600;
+        }
+
+        .setup-form {
+            background: #f8f9fa;
+            padding: 25px;
+            border-radius: 8px;
+        }
+
+        .dashboard-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+            margin-bottom: 30px;
+            padding-bottom: 20px;
+            border-bottom: 2px solid #e0e0e0;
+        }
+
+        .btn-icon {
+            padding: 8px 16px;
+            font-size: 18px;
+            background: transparent;
+            color: #667eea;
+            border: 2px solid #e0e0e0;
+            cursor: pointer;
+        }
+
+        .btn-icon:hover {
+            background: #f0f0f0;
+            border-color: #667eea;
+        }
+
+        .settings-panel {
+            background: #f8f9fa;
+            border: 2px solid #e0e0e0;
+            padding: 20px;
+            border-radius: 8px;
+            margin-bottom: 20px;
+        }
+
+        .settings-panel h3 {
+            margin-top: 0;
+            color: #1a1a1a;
+        }
+
+        .settings-panel.hidden {
+            display: none;
+        }
+
+        .video-detail-header {
+            margin-bottom: 20px;
+            padding-bottom: 20px;
+            border-bottom: 2px solid #e0e0e0;
+        }
+
+        .filter-content {
+            max-height: 1000px;
+            overflow: hidden;
+            transition: max-height 0.3s ease, opacity 0.3s ease, margin-top 0.3s ease;
+            opacity: 1;
+            margin-top: 15px;
+        }
+
+        .filter-content.collapsed {
+            max-height: 0;
+            opacity: 0;
+            margin-top: 0;
+        }
+
+        #filter-toggle {
+            padding: 0;
+        }
+
+        #filter-toggle:hover {
+            opacity: 0.7;
+        }
+
+        #filter-arrow {
+            transition: transform 0.3s;
+            display: inline-block;
+        }
+
+        #filter-arrow.collapsed {
+            transform: rotate(-90deg);
+        }
+
+        /* Mobile Responsiveness */
+        @media (max-width: 768px) {
+            .container {
+                border-radius: 8px;
+            }
+
+            header {
+                padding: 20px;
+            }
+
+            header h1 {
+                font-size: 22px;
+            }
+
+            .content {
+                padding: 20px;
+            }
+
+            .section {
+                padding: 15px;
+                margin-bottom: 20px;
+            }
+
+            .section h2 {
+                font-size: 18px;
+            }
+
+            .input-row {
+                grid-template-columns: 1fr;
+            }
+
+            .stats {
+                grid-template-columns: 1fr;
+            }
+
+            .video-list-container {
+                grid-template-columns: 1fr;
+            }
+
+            .video-card {
+                max-width: 100%;
+            }
+
+            .btn {
+                padding: 10px 20px;
+                font-size: 14px;
+            }
+
+            #comments-container {
+                max-height: 400px;
+            }
+
+            .comment {
+                padding: 12px;
+            }
+        }
+
+        @media (max-width: 480px) {
+            header h1 {
+                font-size: 20px;
+            }
+
+            .content {
+                padding: 15px;
+            }
+
+            .section h2 {
+                font-size: 16px;
+            }
+
+            .input-group input,
+            .input-group select {
+                padding: 10px;
+                font-size: 16px;
+            }
+
+            .btn {
+                padding: 10px 15px;
+                font-size: 13px;
+                width: 100%;
+            }
+
+            .btn-secondary {
+                margin-left: 0;
+                margin-top: 8px;
+            }
+
+            .video-stat-item {
+                font-size: 11px;
+            }
+
+            .video-stat-number {
+                font-size: 14px;
+            }
+
+            .comment-actions {
+                flex-direction: column;
+            }
+
+            .comment-actions button {
+                width: 100%;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>🎬 YouTube Comment Time Filter</h1>
+            <p>Filter and manage YouTube comments by date range</p>
+        </header>
+        
+        <div class="content">
+            <!-- SCREEN 1: Initial Setup (First Time Only) -->
+            <div id="setup-screen" class="screen">
+                <div class="setup-section">
+                    <h2 style="text-align: center; margin-bottom: 30px; font-size: 24px; color: #1a1a1a;">🎬 YouTube Comment Manager</h2>
+
+                    <div class="setup-card">
+                        <h3>Step 1: Get Your YouTube API Key</h3>
+                        <ol class="setup-list">
+                            <li>Visit <a href="https://console.cloud.google.com/" target="_blank">Google Cloud Console</a></li>
+                            <li>Create a new project (or select existing)</li>
+                            <li>Click <strong>"Enable APIs and Services"</strong></li>
+                            <li>Search for <code>YouTube Data API v3</code> and enable it</li>
+                            <li>Go to <strong>Credentials</strong> → <strong>Create Credentials</strong> → <strong>API Key</strong></li>
+                            <li>Copy your API key below</li>
+                        </ol>
+                    </div>
+
+                    <div class="setup-form">
+                        <div class="input-group">
+                            <label for="setup-api-key">API Key</label>
+                            <input
+                                type="text"
+                                id="setup-api-key"
+                                placeholder="AIzaSy..."
+                                autocomplete="off"
+                            >
+                            <p class="help-text">🔒 Saved locally, never shared</p>
+                        </div>
+
+                        <div class="input-group">
+                            <label for="setup-channel">Your Channel</label>
+                            <input
+                                type="text"
+                                id="setup-channel"
+                                placeholder="@yourname or https://www.youtube.com/@yourname"
+                            >
+                            <p class="help-text">Paste your channel URL or @username</p>
+                        </div>
+
+                        <button class="btn" id="setup-btn" style="width: 100%; margin-top: 20px;">Get Started</button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- SCREEN 2: Dashboard (Main View) -->
+            <div id="dashboard-screen" class="screen hidden">
+                <div class="dashboard-header">
+                    <div>
+                        <h2 id="dashboard-title" style="margin: 0;">Your Videos</h2>
+                        <p id="channel-display" style="color: #666; font-size: 14px; margin: 5px 0 0 0;"></p>
+                    </div>
+                    <button class="btn btn-icon" id="settings-toggle" title="Settings">⚙️</button>
+                </div>
+
+                <!-- Settings Panel (Hidden by Default) -->
+                <div id="settings-panel" class="settings-panel hidden">
+                    <h3>Settings</h3>
+                    <div class="input-group">
+                        <label for="settings-api-key">API Key</label>
+                        <input type="text" id="settings-api-key" placeholder="AIzaSy...">
+                    </div>
+                    <div class="input-group">
+                        <label for="settings-channel">Channel</label>
+                        <input type="text" id="settings-channel" placeholder="@username or channel URL">
+                    </div>
+                    <div style="display: flex; gap: 10px;">
+                        <button class="btn" id="settings-save-btn">Save</button>
+                        <button class="btn btn-secondary" id="settings-cancel-btn">Cancel</button>
+                    </div>
+                </div>
+
+                <div id="dashboard-status" style="margin-bottom: 20px;"></div>
+                <div id="video-list-container" class="video-list-container"></div>
+            </div>
+
+            <!-- SCREEN 3: Video Details (Comments View) -->
+            <div id="video-detail-screen" class="screen hidden">
+                <div class="video-detail-header">
+                    <button class="btn btn-secondary" id="back-btn" style="margin-bottom: 20px;">← Back to Dashboard</button>
+                    <h2 id="video-title" style="margin: 0 0 5px 0;"></h2>
+                    <div id="video-meta" style="color: #666; font-size: 13px;"></div>
+                </div>
+            
+            <!-- Filter Section -->
+            <div class="section" id="filter-section">
+                <div style="display: flex; justify-content: space-between; align-items: center; cursor: pointer;" id="filter-toggle">
+                    <h3 style="margin: 0;">📅 Filters</h3>
+                    <span id="filter-arrow" style="font-size: 18px;">▼</span>
+                </div>
+                <div id="filter-content" class="filter-content">
+                <div class="input-row">
+                    <div class="input-group">
+                        <label for="start-date">Start Date/Time</label>
+                        <input type="datetime-local" id="start-date">
+                    </div>
+                    <div class="input-group">
+                        <label for="end-date">End Date/Time</label>
+                        <input type="datetime-local" id="end-date">
+                    </div>
+                </div>
+                <div class="input-row">
+                    <div class="input-group">
+                        <label for="read-filter">Show Comments</label>
+                        <select id="read-filter">
+                            <option value="all">All Comments</option>
+                            <option value="unread">Unread Only</option>
+                            <option value="read">Read Only</option>
+                        </select>
+                    </div>
+                    <div class="input-group">
+                        <label for="sort-filter">Sort By</label>
+                        <select id="sort-filter">
+                            <option value="newest">Newest First</option>
+                            <option value="oldest">Oldest First</option>
+                            <option value="likes-high">Most Liked</option>
+                            <option value="likes-low">Least Liked</option>
+                            <option value="length-long">Longest Comments</option>
+                            <option value="length-short">Shortest Comments</option>
+                        </select>
+                    </div>
+                </div>
+                <div class="input-group">
+                    <label for="min-length">Minimum Comment Length</label>
+                    <input type="range" id="min-length" min="0" max="500" step="10" value="0" style="width: 100%; cursor: pointer;">
+                    <div style="display: flex; justify-content: space-between; font-size: 12px; color: #666; margin-top: 5px;">
+                        <span>0 characters</span>
+                        <span id="length-value">0</span>
+                        <span>500 characters</span>
+                    </div>
+                </div>
+                <div style="display: flex; gap: 10px; align-items: center; margin-bottom: 15px;">
+                    <input type="checkbox" id="question-filter" style="cursor: pointer; width: 18px; height: 18px;">
+                    <label for="question-filter" style="margin: 0; cursor: pointer;">Show only comments with questions (?)</label>
+                </div>
+                <button class="btn" id="filter-btn">Apply Filter</button>
+                <button class="btn btn-secondary" id="mark-all-read-btn">Mark All as Read</button>
+                </div>
+            </div>
+
+            <!-- Stats -->
+            <div class="stats" id="stats-section">
+                <div class="stat-box">
+                    <div class="stat-number" id="total-count">0</div>
+                    <div class="stat-label">Total Comments</div>
+                </div>
+                <div class="stat-box">
+                    <div class="stat-number" id="filtered-count">0</div>
+                    <div class="stat-label">Visible</div>
+                </div>
+                <div class="stat-box">
+                    <div class="stat-number" id="unread-count">0</div>
+                    <div class="stat-label">Unread</div>
+                </div>
+            </div>
+
+            <!-- Reading Progress Section -->
+            <div class="section" id="progress-section">
+                <h2>📖 Reading Progress</h2>
+                <div style="margin-bottom: 15px;">
+                    <div style="display: flex; justify-content: space-between; margin-bottom: 8px;">
+                        <span id="progress-text" style="font-weight: 600; color: #333;"></span>
+                        <span id="progress-percentage" style="font-weight: 600; color: #667eea;"></span>
+                    </div>
+                    <div style="width: 100%; height: 8px; background: #e0e0e0; border-radius: 4px; overflow: hidden;">
+                        <div id="progress-bar" style="height: 100%; background: linear-gradient(90deg, #667eea 0%, #764ba2 100%); width: 0%; transition: width 0.3s;"></div>
+                    </div>
+                </div>
+                <button class="btn" id="resume-btn" style="display: none;">📍 Resume Reading</button>
+            </div>
+
+            <!-- Comments Display -->
+            <div class="section" id="comments-section">
+                <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px;">
+                    <h2 style="margin: 0;">💬 Comments</h2>
+                    <button class="btn btn-secondary" id="export-btn" style="margin: 0;">📥 Export to CSV</button>
+                </div>
+                <div id="comments-container"></div>
+            </div>
+            </div>
+            <!-- End Video Detail Screen -->
+        </div>
+    </div>
+
+    <script>
+        // State management
+        let allComments = [];
+        let filteredComments = [];
+        let readComments = new Set(JSON.parse(localStorage.getItem('readComments') || '[]'));
+        let videoBookmarks = JSON.parse(localStorage.getItem('videoBookmarks') || '{}');
+        let currentChannelVideos = [];
+        let filterCollapsed = true;
+
+        // Screen management
+        function showScreen(screenId) {
+            document.querySelectorAll('.screen').forEach(screen => {
+                screen.classList.add('hidden');
+            });
+            document.getElementById(screenId).classList.remove('hidden');
+        }
+
+        // Check if setup is complete
+        function isSetupComplete() {
+            const apiKey = localStorage.getItem('youtubeApiKey');
+            const channel = localStorage.getItem('youtubeChannel');
+            return apiKey && channel;
+        }
+
+        // Initialize app
+        function initializeApp() {
+            if (isSetupComplete()) {
+                loadDashboard();
+            } else {
+                showScreen('setup-screen');
+            }
+        }
+        
+        // Setup screen elements
+        const setupApiKeyInput = document.getElementById('setup-api-key');
+        const setupChannelInput = document.getElementById('setup-channel');
+        const setupBtn = document.getElementById('setup-btn');
+
+        // Dashboard screen elements
+        const dashboardTitle = document.getElementById('dashboard-title');
+        const channelDisplay = document.getElementById('channel-display');
+        const settingsToggle = document.getElementById('settings-toggle');
+        const settingsPanel = document.getElementById('settings-panel');
+        const settingsSaveBtn = document.getElementById('settings-save-btn');
+        const settingsCancelBtn = document.getElementById('settings-cancel-btn');
+        const settingsApiKeyInput = document.getElementById('settings-api-key');
+        const settingsChannelInput = document.getElementById('settings-channel');
+        const dashboardStatus = document.getElementById('dashboard-status');
+        const videoListContainer = document.getElementById('video-list-container');
+
+        // Video detail screen elements
+        const backBtn = document.getElementById('back-btn');
+        const videoTitle = document.getElementById('video-title');
+        const videoMeta = document.getElementById('video-meta');
+
+        // Common elements across screens
+        const filterSection = document.getElementById('filter-section');
+        const filterToggle = document.getElementById('filter-toggle');
+        const filterContent = document.getElementById('filter-content');
+        const filterArrow = document.getElementById('filter-arrow');
+        const commentsSection = document.getElementById('comments-section');
+        const statsSection = document.getElementById('stats-section');
+        const commentsContainer = document.getElementById('comments-container');
+        const exportBtn = document.getElementById('export-btn');
+        const startDateInput = document.getElementById('start-date');
+        const endDateInput = document.getElementById('end-date');
+        const readFilterSelect = document.getElementById('read-filter');
+        const sortFilterSelect = document.getElementById('sort-filter');
+        const minLengthSlider = document.getElementById('min-length');
+        const lengthValueSpan = document.getElementById('length-value');
+        const questionFilterCheckbox = document.getElementById('question-filter');
+        const filterBtn = document.getElementById('filter-btn');
+        const markAllReadBtn = document.getElementById('mark-all-read-btn');
+
+        // Progress tracking elements
+        const progressSection = document.getElementById('progress-section');
+        const progressText = document.getElementById('progress-text');
+        const progressPercentage = document.getElementById('progress-percentage');
+        const progressBar = document.getElementById('progress-bar');
+        const resumeBtn = document.getElementById('resume-btn');
+        
+        // Current video ID for reading
+        let currentVideoId = null;
+        let currentVideoTitle = '';
+
+        // ============ SETUP SCREEN HANDLERS ============
+        setupBtn.addEventListener('click', async () => {
+            const apiKey = setupApiKeyInput.value.trim();
+            const channel = setupChannelInput.value.trim();
+
+            if (!apiKey || !channel) {
+                alert('Please enter both API Key and Channel');
+                return;
+            }
+
+            setupBtn.disabled = true;
+            setupBtn.textContent = '⏳ Loading...';
+
+            try {
+                // Validate by fetching channel videos
+                const channelId = extractChannelId(channel);
+                await fetchChannelVideos(channelId, apiKey);
+
+                // Save to localStorage
+                localStorage.setItem('youtubeApiKey', apiKey);
+                localStorage.setItem('youtubeChannel', channel);
+
+                // Go to dashboard
+                loadDashboard();
+            } catch (error) {
+                alert(`Setup failed: ${error.message}`);
+                setupBtn.disabled = false;
+                setupBtn.textContent = 'Get Started';
+            }
+        });
+
+        // ============ DASHBOARD HANDLERS ============
+        function loadDashboard() {
+            const apiKey = localStorage.getItem('youtubeApiKey');
+            const channel = localStorage.getItem('youtubeChannel');
+
+            if (!apiKey || !channel) {
+                showScreen('setup-screen');
+                return;
+            }
+
+            settingsApiKeyInput.value = apiKey;
+            settingsChannelInput.value = channel;
+
+            showScreen('dashboard-screen');
+            channelDisplay.textContent = `Channel: ${channel}`;
+
+            dashboardStatus.innerHTML = '<div class="status info">🔄 Loading your videos...</div>';
+            videoListContainer.innerHTML = '';
+
+            fetchAndDisplayVideos(channel, apiKey);
+        }
+
+        async function fetchAndDisplayVideos(channel, apiKey) {
+            try {
+                const channelId = extractChannelId(channel);
+                const videos = await fetchChannelVideos(channelId, apiKey);
+                currentChannelVideos = videos;
+
+                dashboardStatus.innerHTML = '';
+                if (videos.length === 0) {
+                    videoListContainer.innerHTML = '<p>No videos found</p>';
+                } else {
+                    displayVideoList(videos, apiKey);
+                }
+            } catch (error) {
+                dashboardStatus.innerHTML = `<div class="status error">❌ Error: ${error.message}</div>`;
+            }
+        }
+
+        // Settings panel toggle
+        settingsToggle.addEventListener('click', () => {
+            settingsPanel.classList.toggle('hidden');
+        });
+
+        settingsSaveBtn.addEventListener('click', () => {
+            const newApiKey = settingsApiKeyInput.value.trim();
+            const newChannel = settingsChannelInput.value.trim();
+
+            if (!newApiKey || !newChannel) {
+                alert('Please enter both fields');
+                return;
+            }
+
+            localStorage.setItem('youtubeApiKey', newApiKey);
+            localStorage.setItem('youtubeChannel', newChannel);
+
+            settingsPanel.classList.add('hidden');
+            loadDashboard();
+        });
+
+        settingsCancelBtn.addEventListener('click', () => {
+            settingsPanel.classList.add('hidden');
+            settingsApiKeyInput.value = localStorage.getItem('youtubeApiKey') || '';
+            settingsChannelInput.value = localStorage.getItem('youtubeChannel') || '';
+        });
+
+        // Back to dashboard
+        backBtn.addEventListener('click', () => {
+            showScreen('dashboard-screen');
+            // Reload the dashboard with updated video counts
+            const apiKey = localStorage.getItem('youtubeApiKey');
+            const channel = localStorage.getItem('youtubeChannel');
+            if (apiKey && channel) {
+                dashboardStatus.innerHTML = '<div class="status info">🔄 Updating video counts...</div>';
+                fetchAndDisplayVideos(channel, apiKey);
+            }
+        });
+
+        // Filter collapse/expand
+        filterToggle.addEventListener('click', () => {
+            filterCollapsed = !filterCollapsed;
+            filterContent.classList.toggle('collapsed');
+            filterArrow.classList.toggle('collapsed');
+        });
+
+        // Initialize app on load
+        window.addEventListener('load', initializeApp);
+
+
+        // Extract channel ID from URL or username
+        function extractChannelId(input) {
+            // Handle @username format
+            if (input.startsWith('@')) {
+                return input.substring(1);
+            }
+
+            // Handle full URL
+            const patterns = [
+                /youtube\.com\/@([^/?]+)/,
+                /youtube\.com\/c\/([^/?]+)/,
+                /youtube\.com\/channel\/([^/?]+)/,
+                /youtu\.be\/([^/?]+)/
+            ];
+
+            for (let pattern of patterns) {
+                const match = input.match(pattern);
+                if (match) return match[1];
+            }
+
+            return input;
+        }
+
+        // Fetch channel videos
+        async function fetchChannelVideos(channelIdentifier, apiKey) {
+            try {
+                // First, get the channel ID
+                let channelId;
+                let searchUrl = `https://www.googleapis.com/youtube/v3/search?` +
+                    `part=snippet&q=${encodeURIComponent(channelIdentifier)}&` +
+                    `type=channel&maxResults=1&key=${apiKey}`;
+
+                let response = await fetch(searchUrl);
+                if (!response.ok) {
+                    const error = await response.json();
+                    throw new Error(error.error.message || 'Failed to search channel');
+                }
+
+                let data = await response.json();
+                if (!data.items || data.items.length === 0) {
+                    throw new Error('Channel not found');
+                }
+
+                channelId = data.items[0].snippet.channelId;
+
+                // Now fetch recent uploads from the channel
+                let uploadsUrl = `https://www.googleapis.com/youtube/v3/channels?` +
+                    `part=contentDetails&id=${channelId}&key=${apiKey}`;
+
+                response = await fetch(uploadsUrl);
+                if (!response.ok) throw new Error('Failed to get channel details');
+
+                data = await response.json();
+                const uploadsPlaylistId = data.items[0].contentDetails.relatedPlaylists.uploads;
+
+                // Fetch videos from uploads playlist
+                let videosUrl = `https://www.googleapis.com/youtube/v3/playlistItems?` +
+                    `part=snippet&playlistId=${uploadsPlaylistId}&maxResults=20&` +
+                    `order=date&key=${apiKey}`;
+
+                response = await fetch(videosUrl);
+                if (!response.ok) throw new Error('Failed to fetch videos');
+
+                data = await response.json();
+                return data.items;
+
+            } catch (error) {
+                throw error;
+            }
+        }
+
+        // Fetch comment count for a video
+        async function getCommentCount(videoId, apiKey) {
+            try {
+                const url = `https://www.googleapis.com/youtube/v3/videos?` +
+                    `part=statistics&id=${videoId}&key=${apiKey}`;
+                const response = await fetch(url);
+                if (!response.ok) throw new Error('Failed to fetch video stats');
+                const data = await response.json();
+                return parseInt(data.items[0].statistics.commentCount) || 0;
+            } catch (error) {
+                return 0;
+            }
+        }
+
+        // Display video list with comment counts
+        async function displayVideoList(videos, apiKey) {
+            videoListContainer.innerHTML = '';
+
+            for (let video of videos) {
+                const videoId = video.snippet.resourceId.videoId;
+                const title = video.snippet.title;
+                const thumbnail = video.snippet.thumbnails.medium.url;
+                const publishedAt = new Date(video.snippet.publishedAt);
+
+                // Get comment count
+                const commentCount = await getCommentCount(videoId, apiKey);
+
+                // Get unread count from videoBookmarks if available (updated when comments are marked read)
+                // Use the actual totalCount we loaded (not API total which includes replies we haven't fetched)
+                let unreadCount = commentCount;
+                if (videoBookmarks[videoId]) {
+                    const readCount = videoBookmarks[videoId].readCount || 0;
+                    const trackedTotal = videoBookmarks[videoId].totalCount || commentCount;
+                    unreadCount = trackedTotal - readCount;
+                }
+
+                const videoCard = document.createElement('div');
+                videoCard.className = `video-card ${unreadCount > 0 ? 'unread-indicator' : ''}`;
+
+                // Display tracked total if we have bookmarks, otherwise API total
+                const displayTotal = videoBookmarks[videoId]?.totalCount || commentCount;
+
+                videoCard.innerHTML = `
+                    <div class="video-thumbnail">
+                        <img src="${thumbnail}" alt="${title}">
+                    </div>
+                    <div class="video-info">
+                        <div class="video-title">${escapeHtml(title)}</div>
+                        <div class="video-stats">
+                            <div class="video-stat-item">
+                                <span class="video-stat-number">${displayTotal}</span>
+                                <span class="video-stat-label">Comments</span>
+                            </div>
+                            <div class="video-stat-item">
+                                <span class="video-stat-number">${unreadCount}</span>
+                                <span class="video-stat-label">Unread</span>
+                            </div>
+                            <div class="video-stat-item">
+                                <span class="video-stat-number">${publishedAt.toLocaleDateString()}</span>
+                                <span class="video-stat-label">Date</span>
+                            </div>
+                        </div>
+                    </div>
+                `;
+
+                videoCard.addEventListener('click', () => {
+                    currentVideoId = videoId;
+                    currentVideoTitle = title;
+                    loadCommentsForVideo(videoId, title, publishedAt);
+                });
+
+                videoListContainer.appendChild(videoCard);
+            }
+        }
+
+
+        // Load comments for selected video
+        function loadCommentsForVideo(videoId, title = 'Loading...', videoPublishDate = null) {
+            currentVideoId = videoId;
+            currentVideoTitle = title;
+            videoTitle.textContent = title;
+            videoMeta.textContent = 'Loading comments...';
+
+            showScreen('video-detail-screen');
+
+            const apiKey = localStorage.getItem('youtubeApiKey');
+            const channel = localStorage.getItem('youtubeChannel');
+
+            // Reset filter to initial state
+            // Set start date to video publish date (to see all comments on the video)
+            if (videoPublishDate) {
+                startDateInput.value = formatDateTimeLocal(videoPublishDate);
+            } else {
+                startDateInput.value = '';
+            }
+
+            // Set end date to now
+            const now = new Date();
+            endDateInput.value = formatDateTimeLocal(now);
+
+            // Show unread comments by default
+            readFilterSelect.value = 'unread';
+            sortFilterSelect.value = 'newest';
+            minLengthSlider.value = 0;
+            lengthValueSpan.textContent = 0;
+            questionFilterCheckbox.checked = false;
+
+            // Expand filters by default for first load
+            if (!filterCollapsed) {
+                filterCollapsed = true;
+                filterContent.classList.add('collapsed');
+                filterArrow.classList.add('collapsed');
+            }
+
+            // Load comments
+            fetchAndDisplayComments(videoId, apiKey);
+        }
+
+        async function fetchAndDisplayComments(videoId, apiKey) {
+            try {
+                const comments = await fetchAllComments(videoId, apiKey);
+
+                allComments = comments.map(item => {
+                    const topComment = item.snippet.topLevelComment;
+
+                    return {
+                        id: topComment.id,
+                        author: topComment.snippet.authorDisplayName,
+                        text: topComment.snippet.textDisplay,
+                        publishedAt: new Date(topComment.snippet.publishedAt),
+                        likeCount: topComment.snippet.likeCount,
+                        replyCount: item.snippet.totalReplyCount || 0
+                    };
+                });
+
+                // Sort by date (newest first)
+                allComments.sort((a, b) => b.publishedAt - a.publishedAt);
+
+                // Show detail screen with comments
+                videoMeta.textContent = `${allComments.length} comments total`;
+                applyFilter();
+
+            } catch (error) {
+                videoMeta.textContent = `Error loading comments: ${error.message}`;
+            }
+        }
+
+        // Extract video ID from URL
+        function extractVideoId(url) {
+            const patterns = [
+                /(?:youtube\.com\/watch\?v=|youtu\.be\/|youtube\.com\/embed\/)([^&\n?#]+)/,
+                /^([a-zA-Z0-9_-]{11})$/
+            ];
+            
+            for (let pattern of patterns) {
+                const match = url.match(pattern);
+                if (match) return match[1];
+            }
+            return null;
+        }
+        
+        // Fetch all comments (handles pagination)
+        async function fetchAllComments(videoId, apiKey) {
+            let allItems = [];
+            let nextPageToken = null;
+
+            do {
+                const url = `https://www.googleapis.com/youtube/v3/commentThreads?` +
+                    `part=snippet&videoId=${videoId}&maxResults=100&` +
+                    `order=time&textFormat=plainText` +
+                    (nextPageToken ? `&pageToken=${nextPageToken}` : '') +
+                    `&key=${apiKey}`;
+
+                const response = await fetch(url);
+
+                if (!response.ok) {
+                    const error = await response.json();
+                    throw new Error(error.error.message || 'API request failed');
+                }
+
+                const data = await response.json();
+                allItems = allItems.concat(data.items);
+                nextPageToken = data.nextPageToken;
+
+            } while (nextPageToken);
+
+            return allItems;
+        }
+        
+        // Format date for datetime-local input
+        function formatDateTimeLocal(date) {
+            const year = date.getFullYear();
+            const month = String(date.getMonth() + 1).padStart(2, '0');
+            const day = String(date.getDate()).padStart(2, '0');
+            const hours = String(date.getHours()).padStart(2, '0');
+            const minutes = String(date.getMinutes()).padStart(2, '0');
+            return `${year}-${month}-${day}T${hours}:${minutes}`;
+        }
+        
+        // Apply filter
+        function applyFilter() {
+            const startDate = startDateInput.value ? new Date(startDateInput.value) : null;
+            const endDate = endDateInput.value ? new Date(endDateInput.value) : null;
+            const readFilter = readFilterSelect.value;
+            const sortBy = sortFilterSelect.value;
+            const minLength = parseInt(minLengthSlider.value);
+            const showQuestionsOnly = questionFilterCheckbox.checked;
+
+            filteredComments = allComments.filter(comment => {
+                // Date filter
+                if (startDate && comment.publishedAt < startDate) return false;
+                if (endDate && comment.publishedAt > endDate) return false;
+
+                // Read filter
+                const isRead = readComments.has(comment.id);
+                if (readFilter === 'unread' && isRead) return false;
+                if (readFilter === 'read' && !isRead) return false;
+
+                // Length filter
+                if (comment.text.length < minLength) return false;
+
+                // Question filter
+                if (showQuestionsOnly && !comment.text.includes('?')) return false;
+
+                return true;
+            });
+
+            // Apply sorting
+            filteredComments.sort((a, b) => {
+                switch (sortBy) {
+                    case 'oldest':
+                        return a.publishedAt - b.publishedAt;
+                    case 'likes-high':
+                        return b.likeCount - a.likeCount;
+                    case 'likes-low':
+                        return a.likeCount - b.likeCount;
+                    case 'length-long':
+                        return b.text.length - a.text.length;
+                    case 'length-short':
+                        return a.text.length - b.text.length;
+                    case 'newest':
+                    default:
+                        return b.publishedAt - a.publishedAt;
+                }
+            });
+
+            updateStats();
+            displayComments();
+        }
+
+        filterBtn.addEventListener('click', applyFilter);
+        sortFilterSelect.addEventListener('change', applyFilter);
+        questionFilterCheckbox.addEventListener('change', applyFilter);
+        minLengthSlider.addEventListener('input', (e) => {
+            lengthValueSpan.textContent = e.target.value;
+            applyFilter();
+        });
+        
+        // Update statistics
+        function updateStats() {
+            const unreadCount = allComments.filter(c => !readComments.has(c.id)).length;
+            
+            document.getElementById('total-count').textContent = allComments.length;
+            document.getElementById('filtered-count').textContent = filteredComments.length;
+            document.getElementById('unread-count').textContent = unreadCount;
+        }
+        
+        // Update progress display
+        function updateProgress() {
+            if (!currentVideoId) return;
+
+            const readCount = allComments.filter(c => readComments.has(c.id)).length;
+            const totalCount = allComments.length;
+            const percentage = totalCount > 0 ? Math.round((readCount / totalCount) * 100) : 0;
+
+            progressText.textContent = `${readCount} of ${totalCount} comments read`;
+            progressPercentage.textContent = `${percentage}%`;
+            progressBar.style.width = `${percentage}%`;
+
+            // Show resume button if there are unread comments
+            if (percentage < 100 && percentage > 0) {
+                resumeBtn.style.display = 'inline-block';
+            } else {
+                resumeBtn.style.display = 'none';
+            }
+
+            // Save progress to videoBookmarks
+            videoBookmarks[currentVideoId] = {
+                title: currentVideoTitle,
+                readCount: readCount,
+                totalCount: totalCount,
+                lastBookmarkedCommentId: allComments.find(c => readComments.has(c.id))?.id,
+                timestamp: new Date().toISOString()
+            };
+            localStorage.setItem('videoBookmarks', JSON.stringify(videoBookmarks));
+        }
+
+        // Display comments with replies
+        function displayComments() {
+            commentsContainer.innerHTML = '';
+
+            if (filteredComments.length === 0) {
+                commentsContainer.innerHTML = '<p style="text-align: center; color: #666; padding: 40px;">No comments match your filter criteria</p>';
+                commentsSection.classList.remove('hidden');
+                updateProgress();
+                return;
+            }
+
+            filteredComments.forEach((comment, index) => {
+                const isRead = readComments.has(comment.id);
+                const hasQuestion = comment.text.includes('?');
+                const commentEl = document.createElement('div');
+                commentEl.className = `comment ${isRead ? 'read' : ''} ${hasQuestion ? 'has-question' : ''}`;
+                commentEl.id = `comment-${comment.id}`;
+
+                const questionBadge = hasQuestion ? '<span class="question-indicator">QUESTION</span>' : '';
+
+                let innerHTML = `
+                    <div class="comment-header">
+                        <div>
+                            <div class="comment-author">
+                                ${escapeHtml(comment.author)}
+                                ${questionBadge}
+                            </div>
+                            <div class="comment-date">${formatDate(comment.publishedAt)} • ${comment.likeCount} likes</div>
+                        </div>
+                    </div>
+                    <div class="comment-text">${escapeHtml(comment.text)}</div>
+                    <div class="comment-actions">
+                        <button class="btn btn-secondary" onclick="toggleRead('${comment.id}')">
+                            ${isRead ? 'Mark Unread' : 'Mark Read'}
+                        </button>
+                    </div>
+                `;
+
+                // Add replies button if there are replies (lazy load on demand)
+                if (comment.replyCount > 0) {
+                    innerHTML += `
+                        <div class="comment-replies">
+                            <button class="reply-toggle-btn" onclick="loadReplies('${comment.id}', ${comment.replyCount}, event)">
+                                <span class="reply-toggle-arrow">▼</span>
+                                💬 ${comment.replyCount} ${comment.replyCount === 1 ? 'reply' : 'replies'}
+                            </button>
+                            <div class="replies-container" id="replies-${comment.id}"></div>
+                        </div>
+                    `;
+                }
+
+                commentEl.innerHTML = innerHTML;
+                commentsContainer.appendChild(commentEl);
+            });
+
+            commentsSection.classList.remove('hidden');
+            progressSection.classList.remove('hidden');
+            updateProgress();
+        }
+
+        // Fetch replies for a specific comment
+        async function fetchRepliesForComment(commentId, apiKey) {
+            try {
+                const url = `https://www.googleapis.com/youtube/v3/comments?` +
+                    `part=snippet&parentId=${commentId}&maxResults=100&` +
+                    `textFormat=plainText&key=${apiKey}`;
+
+                const response = await fetch(url);
+                if (!response.ok) {
+                    const error = await response.json();
+                    throw new Error(error.error.message || 'Failed to fetch replies');
+                }
+
+                const data = await response.json();
+                return data.items || [];
+            } catch (error) {
+                console.error('Error fetching replies:', error);
+                throw error;
+            }
+        }
+
+        // Load and display replies on demand
+        window.loadReplies = async function(commentId, replyCount, event) {
+            event.preventDefault();
+            const button = event.currentTarget;
+            const repliesContainer = document.getElementById(`replies-${commentId}`);
+            const arrow = button.querySelector('.reply-toggle-arrow');
+
+            // If already loaded, just toggle visibility
+            if (repliesContainer.innerHTML) {
+                repliesContainer.classList.toggle('collapsed');
+                arrow.classList.toggle('collapsed');
+                button.innerHTML = repliesContainer.classList.contains('collapsed')
+                    ? `<span class="reply-toggle-arrow">▼</span> 💬 ${replyCount} ${replyCount === 1 ? 'reply' : 'replies'}`
+                    : `<span class="reply-toggle-arrow">▲</span> 💬 Hide ${replyCount} ${replyCount === 1 ? 'reply' : 'replies'}`;
+                return;
+            }
+
+            // Show loading state
+            button.disabled = true;
+            button.innerHTML = '<span class="reply-toggle-arrow">▼</span> 💬 Loading replies...';
+
+            try {
+                const apiKey = localStorage.getItem('youtubeApiKey');
+                const replies = await fetchRepliesForComment(commentId, apiKey);
+
+                // Create HTML for replies
+                let repliesHTML = '';
+                replies.forEach(replyItem => {
+                    const reply = replyItem.snippet;
+                    const replyId = replyItem.id;
+                    const replyIsRead = readComments.has(replyId);
+                    const replyHasQuestion = reply.textDisplay.includes('?');
+
+                    repliesHTML += `
+                        <div class="reply ${replyIsRead ? 'read' : ''} ${replyHasQuestion ? 'has-question' : ''}" id="reply-${replyId}">
+                            <div class="reply-author">
+                                ${escapeHtml(reply.authorDisplayName)}
+                                ${replyHasQuestion ? '<span class="question-indicator">QUESTION</span>' : ''}
+                            </div>
+                            <div class="reply-date">${formatDate(new Date(reply.publishedAt))} • ${reply.likeCount} likes</div>
+                            <div class="reply-text">${escapeHtml(reply.textDisplay)}</div>
+                            <div class="reply-actions">
+                                <button class="btn btn-secondary" onclick="toggleRead('${replyId}')">
+                                    ${replyIsRead ? 'Mark Unread' : 'Mark Read'}
+                                </button>
+                            </div>
+                        </div>
+                    `;
+                });
+
+                repliesContainer.innerHTML = repliesHTML;
+                repliesContainer.classList.remove('collapsed');
+
+                // Update button text
+                button.innerHTML = `<span class="reply-toggle-arrow">▲</span> 💬 Hide ${replyCount} ${replyCount === 1 ? 'reply' : 'replies'}`;
+                button.disabled = false;
+
+            } catch (error) {
+                button.innerHTML = `<span class="reply-toggle-arrow">▼</span> ❌ Failed to load replies`;
+                button.disabled = false;
+                console.error('Error loading replies:', error);
+            }
+        };
+        
+        // Toggle read status
+        window.toggleRead = function(commentId) {
+            if (readComments.has(commentId)) {
+                readComments.delete(commentId);
+            } else {
+                readComments.add(commentId);
+            }
+            localStorage.setItem('readComments', JSON.stringify([...readComments]));
+            updateProgress();
+            displayComments();
+        };
+
+        // Resume reading - scroll to next unread comment
+        resumeBtn.addEventListener('click', () => {
+            const firstUnreadComment = allComments.find(c => !readComments.has(c.id));
+            if (firstUnreadComment) {
+                const element = document.getElementById(`comment-${firstUnreadComment.id}`);
+                if (element) {
+                    element.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                    element.style.backgroundColor = '#fff9e6';
+                    setTimeout(() => {
+                        element.style.backgroundColor = '';
+                    }, 2000);
+                }
+            }
+        });
+
+        // Mark all filtered comments as read
+        markAllReadBtn.addEventListener('click', () => {
+            filteredComments.forEach(comment => readComments.add(comment.id));
+            localStorage.setItem('readComments', JSON.stringify([...readComments]));
+            updateProgress();
+            displayComments();
+        });
+        
+        // Format date
+        function formatDate(date) {
+            const now = new Date();
+            const diff = now - date;
+            const days = Math.floor(diff / (1000 * 60 * 60 * 24));
+            
+            if (days === 0) {
+                const hours = Math.floor(diff / (1000 * 60 * 60));
+                if (hours === 0) {
+                    const minutes = Math.floor(diff / (1000 * 60));
+                    return `${minutes} minute${minutes !== 1 ? 's' : ''} ago`;
+                }
+                return `${hours} hour${hours !== 1 ? 's' : ''} ago`;
+            }
+            if (days === 1) return 'Yesterday';
+            if (days < 7) return `${days} days ago`;
+            
+            return date.toLocaleDateString('en-US', { 
+                year: 'numeric', 
+                month: 'short', 
+                day: 'numeric',
+                hour: '2-digit',
+                minute: '2-digit'
+            });
+        }
+        
+        // Escape HTML
+        function escapeHtml(text) {
+            const div = document.createElement('div');
+            div.textContent = text;
+            return div.innerHTML;
+        }
+
+        // Export to CSV
+        function exportToCSV() {
+            if (filteredComments.length === 0) {
+                alert('No comments to export');
+                return;
+            }
+
+            // Prepare CSV header
+            const headers = ['Author', 'Date', 'Likes', 'Read Status', 'Has Question', 'Comment Text'];
+            const rows = [];
+
+            // Add data rows
+            filteredComments.forEach(comment => {
+                const isRead = readComments.has(comment.id);
+                const hasQuestion = comment.text.includes('?');
+                const row = [
+                    `"${comment.author.replace(/"/g, '""')}"`,
+                    `"${comment.publishedAt.toLocaleString()}"`,
+                    comment.likeCount,
+                    isRead ? 'Read' : 'Unread',
+                    hasQuestion ? 'Yes' : 'No',
+                    `"${comment.text.replace(/"/g, '""')}"`
+                ];
+                rows.push(row.join(','));
+            });
+
+            // Combine headers and rows
+            const csv = [headers.join(','), ...rows].join('\n');
+
+            // Create blob and download
+            const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+            const link = document.createElement('a');
+            const url = URL.createObjectURL(blob);
+
+            const timestamp = new Date().toISOString().slice(0, 10);
+            const filename = `youtube-comments-${currentVideoId || 'export'}-${timestamp}.csv`;
+
+            link.setAttribute('href', url);
+            link.setAttribute('download', filename);
+            link.style.visibility = 'hidden';
+
+            document.body.appendChild(link);
+            link.click();
+            document.body.removeChild(link);
+        }
+
+        // Export button event listener
+        exportBtn.addEventListener('click', exportToCSV);
+    </script>
+</body>
+</html>
